@@ -1,0 +1,6 @@
+{
+  "name": "Family Camera",
+  "description": "Ứng dụng giám sát phòng từ xa qua Internet bằng WebRTC với chế độ Camera phòng và Điện thoại xem, bảo mật bằng tài khoản Google và lịch sử truy cập.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

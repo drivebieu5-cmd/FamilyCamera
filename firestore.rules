@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidRole(role) {
+      return role in ['CAMERA', 'VIEWER'];
+    }
+
+    function isValidFacing(facing) {
+      return facing in ['BACK', 'FRONT'];
+    }
+
+    function isValidQuality(quality) {
+      return quality in ['LOW', 'MEDIUM', 'HIGH'];
+    }
+
+    function isValidSessionStatus(status) {
+      return status in ['WAITING', 'OFFERING', 'ANSWERED', 'CONNECTED', 'ENDED'];
+    }
+
+    function isValidEventType(eventType) {
+      return eventType in [
+        'CAMERA_STARTED',
+        'CAMERA_STOPPED',
+        'VIEW_STARTED',
+        'VIEW_ENDED',
+        'CAMERA_SWITCHED',
+        'QUALITY_CHANGED',
+        'REMOTE_DISCONNECT',
+        'DEVICE_REVOKED',
+        'DEVICE_AUTHORIZED',
+        'RECONNECTED'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPairedDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+        data.role is string && isValidRole(data.role) &&
+        data.online is bool &&
+        data.authorized is bool &&
+        data.pairingCode is string && data.pairingCode.size() >= 4 && data.pairingCode.size() <= 12 &&
+        data.facing is string && isValidFacing(data.facing) &&
+        data.quality is string && isValidQuality(data.quality) &&
+        data.audioEnabled is bool &&
+        (!('batteryPercent' in data) || (data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100)) &&
+        (!('charging' in data) || data.charging is bool) &&
+        isValidTimestamp(data.lastSeenAt) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSignalingSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.cameraDeviceId is string && isValidId(data.cameraDeviceId) &&
+        data.viewerDeviceId is string && isValidId(data.viewerDeviceId) &&
+        data.viewerName is string && data.viewerName.size() >= 1 && data.viewerName.size() <= 80 &&
+        data.status is string && isValidSessionStatus(data.status) &&
+        data.requestedFacing is string && isValidFacing(data.requestedFacing) &&
+        data.requestedQuality is string && isValidQuality(data.requestedQuality) &&
+        data.requestedAudio is bool &&
+        (!('offerSdp' in data) || (data.offerSdp is string && data.offerSdp.size() <= 30000)) &&
+        (!('answerSdp' in data) || (data.answerSdp is string && data.answerSdp.size() <= 30000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidIceCandidate(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.senderRole is string && isValidRole(data.senderRole) &&
+        data.sdpMid is string && data.sdpMid.size() <= 64 &&
+        data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32 &&
+        data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2048 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAccessLogEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.cameraDeviceId is string && isValidId(data.cameraDeviceId) &&
+        data.cameraName is string && data.cameraName.size() >= 1 && data.cameraName.size() <= 80 &&
+        (!('viewerDeviceId' in data) || (data.viewerDeviceId is string && data.viewerDeviceId.size() <= 128)) &&
+        (!('viewerName' in data) || (data.viewerName is string && data.viewerName.size() <= 80)) &&
+        data.eventType is string && isValidEventType(data.eventType) &&
+        data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 200 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+
+      match /devices/{deviceId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow create: if isOwner(userId) && isValidId(deviceId) &&
+          incoming().keys().hasAll([
+            'userId', 'deviceName', 'role', 'online', 'authorized',
+            'pairingCode', 'facing', 'quality', 'audioEnabled',
+            'lastSeenAt', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'deviceName', 'role', 'online', 'authorized',
+            'pairingCode', 'facing', 'quality', 'audioEnabled',
+            'batteryPercent', 'charging', 'lastSeenAt', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPairedDevice(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(deviceId) &&
+          isValidPairedDevice(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'deviceName', 'role', 'online', 'authorized',
+            'pairingCode', 'facing', 'quality', 'audioEnabled',
+            'batteryPercent', 'charging', 'lastSeenAt', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      match /signaling/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll([
+            'userId', 'cameraDeviceId', 'viewerDeviceId', 'viewerName',
+            'status', 'requestedFacing', 'requestedQuality', 'requestedAudio',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'cameraDeviceId', 'viewerDeviceId', 'viewerName',
+            'status', 'requestedFacing', 'requestedQuality', 'requestedAudio',
+            'offerSdp', 'answerSdp', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSignalingSession(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          isValidSignalingSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().cameraDeviceId == existing().cameraDeviceId &&
+          incoming().viewerDeviceId == existing().viewerDeviceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'viewerName', 'status', 'requestedFacing', 'requestedQuality',
+            'requestedAudio', 'offerSdp', 'answerSdp', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        match /candidates/{candidateId} {
+          allow list: if isOwner(userId);
+          allow get: if isOwner(userId) && isValidId(candidateId);
+          allow create: if isOwner(userId) && isValidId(candidateId) &&
+            incoming().keys().hasAll([
+              'userId', 'senderRole', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'userId', 'senderRole', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt'
+            ]) &&
+            isValidIceCandidate(incoming(), userId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(candidateId);
+        }
+      }
+
+      match /access_logs/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll([
+            'userId', 'cameraDeviceId', 'cameraName', 'eventType', 'detail', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'cameraDeviceId', 'cameraName', 'viewerDeviceId', 'viewerName',
+            'eventType', 'detail', 'createdAt'
+          ]) &&
+          isValidAccessLogEntry(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

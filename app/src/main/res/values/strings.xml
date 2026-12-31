@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Family Camera</string>
+    <string name="tagline">Giám sát phòng từ xa an toàn, mã hóa trực tiếp</string>
+    <string name="sign_in_google">Đăng nhập bằng Google</string>
+    <string name="sign_out">Đăng xuất</string>
+    <string name="mode_camera_title">CAMERA PHÒNG</string>
+    <string name="mode_camera_subtitle">Dùng Xiaomi Mi 11 Lite đặt cố định trong phòng để phát trực tiếp qua Internet.</string>
+    <string name="mode_viewer_title">ĐIỆN THOẠI XEM</string>
+    <string name="mode_viewer_subtitle">Xem video trực tiếp từ xa, chuyển camera trước/sau, phóng to và chỉnh chất lượng.</string>
+    <string name="menu_history">Lịch sử truy cập</string>
+    <string name="menu_miui_guide">Tối ưu Xiaomi / MIUI</string>
+    <string name="action_start_camera">Bật chia sẻ camera</string>
+    <string name="action_stop_camera">Dừng chia sẻ</string>
+    <string name="action_switch_camera">Đổi camera</string>
+    <string name="action_disconnect">Ngắt kết nối</string>
+    <string name="notif_channel_camera">Dịch vụ Camera phòng</string>
+    <string name="notif_channel_camera_desc">Thông báo thường trực khi Family Camera đang chia sẻ hình ảnh từ xa.</string>
+    <string name="notif_channel_reminder">Nhắc nhở khởi động lại</string>
+    <string name="notif_channel_reminder_desc">Thông báo nhắc mở lại ứng dụng sau khi điện thoại khởi động lại.</string>
+    <string name="notif_boot_title">Điện thoại vừa khởi động lại</string>
+    <string name="notif_boot_body">Chạm để mở Family Camera và chủ động bật lại chế độ chia sẻ camera phòng.</string>
+    <string name="privacy_notice_short">Chỉ truyền trực tiếp P2P đã mã hóa • Không lưu video lên máy chủ • Luôn hiện thông báo camera</string>
+    <string name="cd_app_logo">Biểu tượng Family Camera</string>
+    <string name="cd_hero_banner">Minh họa phòng khách được bảo vệ bằng camera điện thoại</string>
+    <string name="cd_back">Quay lại</string>
+    <string name="cd_switch_camera">Chuyển giữa camera trước và camera sau</string>
+    <string name="cd_toggle_mic">Bật hoặc tắt micro</string>
+    <string name="cd_copy_code">Sao chép mã ghép nối</string>
+    <string name="cd_reset_zoom">Đặt lại mức phóng to</string>
+    <string name="cd_disconnect">Ngắt kết nối xem từ xa</string>
+</resources>

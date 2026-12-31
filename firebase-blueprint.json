@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Google account profile that owns paired Family Camera devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the app header."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "PairedDevice": {
+      "title": "PairedDevice",
+      "description": "A registered camera host or viewer Android device paired under the user's Google account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Human-readable device label, e.g. Xiaomi Mi 11 Lite."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["CAMERA", "VIEWER"],
+          "description": "Operating role of the device."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether the device is currently online and sharing/ready."
+        },
+        "authorized": {
+          "type": "boolean",
+          "description": "Whether this device is authorized to participate in camera sessions."
+        },
+        "pairingCode": {
+          "type": "string",
+          "description": "6-character alphanumeric pairing verification code displayed by the camera device."
+        },
+        "facing": {
+          "type": "string",
+          "enum": ["BACK", "FRONT"],
+          "description": "Currently active camera lens on the host device."
+        },
+        "quality": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "description": "Active video quality profile."
+        },
+        "audioEnabled": {
+          "type": "boolean",
+          "description": "Whether user explicitly opted in to share microphone audio."
+        },
+        "batteryPercent": {
+          "type": "integer",
+          "description": "Latest reported battery level from 0 to 100."
+        },
+        "charging": {
+          "type": "boolean",
+          "description": "Whether the camera device is plugged in."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last heartbeat server timestamp."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Registration server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceName",
+        "role",
+        "online",
+        "authorized",
+        "pairingCode",
+        "facing",
+        "quality",
+        "audioEnabled",
+        "lastSeenAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SignalingSession": {
+      "title": "SignalingSession",
+      "description": "Encrypted WebRTC SDP signaling and remote control state between one camera and one viewer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "cameraDeviceId": {
+          "type": "string",
+          "description": "Target camera device document ID."
+        },
+        "viewerDeviceId": {
+          "type": "string",
+          "description": "Requesting viewer device document ID."
+        },
+        "viewerName": {
+          "type": "string",
+          "description": "Friendly name of the viewing phone."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "OFFERING", "ANSWERED", "CONNECTED", "ENDED"],
+          "description": "Lifecycle status of the WebRTC signaling handshake."
+        },
+        "requestedFacing": {
+          "type": "string",
+          "enum": ["BACK", "FRONT"],
+          "description": "Camera lens requested by the viewer."
+        },
+        "requestedQuality": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "description": "Video quality requested by the viewer."
+        },
+        "requestedAudio": {
+          "type": "boolean",
+          "description": "Whether the viewer requests audio (only honored if camera opted in)."
+        },
+        "offerSdp": {
+          "type": "string",
+          "description": "WebRTC SDP offer string created by the camera peer."
+        },
+        "answerSdp": {
+          "type": "string",
+          "description": "WebRTC SDP answer string created by the viewer peer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Session creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "cameraDeviceId",
+        "viewerDeviceId",
+        "viewerName",
+        "status",
+        "requestedFacing",
+        "requestedQuality",
+        "requestedAudio",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "WebRTC ICE candidate exchanged via trickle ICE during session establishment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["CAMERA", "VIEWER"],
+          "description": "Peer role that gathered this ICE candidate."
+        },
+        "sdpMid": {
+          "type": "string",
+          "description": "SDP media stream identifier."
+        },
+        "sdpMLineIndex": {
+          "type": "integer",
+          "description": "SDP m-line index."
+        },
+        "candidate": {
+          "type": "string",
+          "description": "ICE candidate SDP attribute string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Candidate creation server timestamp."
+        }
+      },
+      "required": ["userId", "senderRole", "sdpMid", "sdpMLineIndex", "candidate", "createdAt"]
+    },
+    "AccessLogEntry": {
+      "title": "AccessLogEntry",
+      "description": "Immutable security audit entry recording camera sharing and remote viewing activity.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "cameraDeviceId": {
+          "type": "string",
+          "description": "Camera device ID involved in the event."
+        },
+        "cameraName": {
+          "type": "string",
+          "description": "Display name of the camera device."
+        },
+        "viewerDeviceId": {
+          "type": "string",
+          "description": "Viewer device ID if applicable."
+        },
+        "viewerName": {
+          "type": "string",
+          "description": "Display name of the viewer device if applicable."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "CAMERA_STARTED",
+            "CAMERA_STOPPED",
+            "VIEW_STARTED",
+            "VIEW_ENDED",
+            "CAMERA_SWITCHED",
+            "QUALITY_CHANGED",
+            "REMOTE_DISCONNECT",
+            "DEVICE_REVOKED",
+            "DEVICE_AUTHORIZED",
+            "RECONNECTED"
+          ],
+          "description": "Type of camera access or lifecycle event."
+        },
+        "detail": {
+          "type": "string",
+          "description": "Short Vietnamese description of the event."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "cameraDeviceId", "cameraName", "eventType", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner profile document scoped strictly to authenticated Google account UID."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/PairedDevice" },
+      "description": "Paired camera and viewer devices owned by the user."
+    },
+    "/users/{userId}/signaling/{sessionId}": {
+      "schema": { "$ref": "#/entities/SignalingSession" },
+      "description": "Active WebRTC SDP signaling and remote control sessions."
+    },
+    "/users/{userId}/signaling/{sessionId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Trickle ICE candidates for a WebRTC signaling session."
+    },
+    "/users/{userId}/access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLogEntry" },
+      "description": "Chronological camera access and security history entries."
+    }
+  }
+}
