@@ -266,6 +266,7 @@ fun AuthScreen(
                         },
                         onAuthCancelled = {
                             isLoading = false
+                            errorMessage = "Google đã đóng bước xác thực trước khi FamilyCamera nhận được thông tin tài khoản. Hãy thử lại; nếu vẫn xảy ra, cần kiểm tra cấu hình Google OAuth/Firebase."
                         }
                     )
                 },
