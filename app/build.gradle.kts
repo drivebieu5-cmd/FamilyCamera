@@ -20,6 +20,9 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Xiaomi 11 Lite uses 64-bit ARM; exclude unused x86 and 32-bit native libraries
+    ndk { abiFilters += listOf("arm64-v8a") }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
