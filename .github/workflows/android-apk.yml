@@ -40,6 +40,8 @@ jobs:
       - name: Create local debug signing key
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "=== APK signing certificate SHA-1 (add this to Firebase Android app) ==="
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA-1:"
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
