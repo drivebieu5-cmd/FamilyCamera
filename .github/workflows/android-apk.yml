@@ -37,11 +37,25 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Create local debug signing key
+      - name: Configure stable Android signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FAMILYCAMERA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FAMILYCAMERA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FAMILYCAMERA_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          echo "=== APK signing certificate SHA-1 (add this to Firebase Android app) ==="
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA-1:"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > debug.keystore
+            echo "Using the persistent GitHub Actions signing key."
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Persistent signing secrets are not configured; this build will use a temporary key and its SHA-1 will change next build."
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=android" >> "$GITHUB_ENV"
+          fi
+          echo "=== APK signing certificate SHA-1 ==="
+          keytool -list -v -keystore debug.keystore -storepass "${KEYSTORE_PASSWORD:-android}" -alias androiddebugkey | grep -E "SHA1:|SHA-1:"
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
